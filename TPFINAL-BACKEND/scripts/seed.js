@@ -191,8 +191,8 @@ const seedCanchas = async () => {
 };
 
 const ejecutarSeeder = async () => {
-  await initModels();
   await connectDatabase();
+  await initModels();
   const usuarios = await seedUsuarios();
   const canchas = await seedCanchas();
   logger.info({ usuarios, canchas }, 'Seeder finalizado');
@@ -201,10 +201,15 @@ const ejecutarSeeder = async () => {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   ejecutarSeeder()
-    .then(() => closeDatabase())
     .catch((error) => {
       logger.error({ err: error.message }, 'Seeder fallido');
       process.exitCode = 1;
+    })
+    .finally(async () => {
+      await closeDatabase().catch((error) => {
+        logger.error({ err: error.message }, 'No se pudo cerrar la conexion del seeder');
+        process.exitCode = 1;
+      });
     });
 }
 

@@ -153,7 +153,7 @@ test('GET /api/notificaciones informa cancha, horario y solicitante de cada rese
   await request(app)
     .post('/api/reservas')
     .set('Cookie', cookieJugador)
-    .send({ turnoId: turno.id, cuposOcupados: 2 })
+    .send({ turnoId: turno.id, cuposOcupados: 2, categoria: 'quinta' })
     .expect(201);
 
   const avisos = await request(app).get('/api/notificaciones').set('Cookie', cookieAdmin).expect(200);

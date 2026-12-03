@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, requireRole } from '../middlewares/auth.js';
+import { authenticate, optionalAuth, requireRole } from '../middlewares/auth.js';
 import {
   list,
   getById,
@@ -18,10 +18,9 @@ const router = Router();
  * /api/partidos:
  *   get:
  *     summary: Listado de partidos y huecos disponibles
- *     description: El jugador ve solo partidos incompletos; el administrador ve todos los estados.
+ *     description: Visitantes y jugadores ven solo partidos incompletos; el administrador ve todos los estados.
  *     tags: [Partidos]
- *     security:
- *       - cookieAuth: []
+ *     security: []
  *     parameters:
  *       - in: query
  *         name: categoria
@@ -69,18 +68,6 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
- *       401:
- *         description: Sesion ausente o invalida
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
- *       403:
- *         description: Rol no autorizado
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
  *       404:
  *         description: Recurso no encontrado
  *         content:
@@ -94,7 +81,7 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/', authenticate, list);
+router.get('/', optionalAuth, list);
 
 /**
  * @swagger
@@ -276,7 +263,7 @@ router.patch('/:id', authenticate, requireRole('administrador'), update);
  * /api/partidos/{id}/inscripciones:
  *   post:
  *     summary: Inscripcion de un jugador a un hueco
- *     description: Valida cupo, categoria compatible y turno reservado con bloqueo transaccional, y envia aviso de inscripcion al jugador y a los administradores.
+  *     description: Valida cupo, categoria compatible, reserva confirmada y turno disponible con cupos abiertos o reservado, con bloqueo transaccional; envia aviso de inscripcion al jugador y a los administradores.
  *     tags: [Partidos]
  *     security:
  *       - cookieAuth: []
@@ -402,7 +389,7 @@ router.delete(
  * /api/partidos/{id}/cancelar:
  *   patch:
  *     summary: Cancelacion por falta de quórum
- *     description: Desvincula jugadores, cancela partido, reserva y turno sin republicacion automatica, y envia aviso a inscriptos y administradores.
+  *     description: Desvincula jugadores y cancela partido, reserva y turno disponible con cupos abiertos o reservado sin republicacion automatica, y envia aviso a inscriptos y administradores.
  *     tags: [Partidos]
  *     security:
  *       - cookieAuth: []

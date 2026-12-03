@@ -28,6 +28,13 @@ const matchLabel = (partido) => {
   return `${formatDateTime(turno.fechaHoraInicio)} · ${partido.categoria}`;
 };
 
+const reservaLabel = (reserva) => {
+  const cancha = reserva.Turno?.Cancha?.nombre || `Cancha #${reserva.Turno?.canchaId || '?'}`;
+  const fecha = formatDateTime(reserva.Turno?.fechaHoraInicio);
+  const solicitante = reserva.Usuario?.nombre || reserva.usuario?.nombre || `Usuario #${reserva.usuarioId}`;
+  return `#${reserva.id} · ${cancha} · ${fecha} · ${solicitante}`;
+};
+
 export function MatchesPage() {
   const { user, isAdmin, isPlayer } = useAuth();
   const toast = useToast();
@@ -57,6 +64,9 @@ export function MatchesPage() {
 
   const partidos = data?.partidos || [];
   const reservasConfirmadas = data?.reservas || [];
+  const reservaElegida = reservasConfirmadas.find(
+    (reserva) => String(reserva.id) === String(createForm.reservaId),
+  );
   const meta = data?.meta || { page: 1, limit: 10, total: 0 };
 
   const updateFilter = (event) => {
@@ -196,7 +206,7 @@ export function MatchesPage() {
         eyebrow={isAdmin ? 'Gestión' : 'Partidos'}
         title="Partidos incompletos"
         description={isAdmin
-          ? 'Abrí partidos sobre reservas confirmadas, gestioná inscripciones y cancelá por quorum.'
+          ? 'A pedido de un jugador, abrí partidos sobre su turno y fecha confirmados, gestioná inscripciones y cancelá por quorum.'
           : 'Buscá partidos con lugares libres y anotate según tu categoría.'}
         actions={isAdmin ? (
           <button type="button" className="button" onClick={openCreate}>
@@ -303,7 +313,12 @@ export function MatchesPage() {
         </Card>
       </div>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Abrir partido" subtitle="Solo sobre reservas confirmadas con turno reservado.">
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Abrir partido a pedido de un jugador"
+        subtitle="Se toman la cancha, el día y el horario de una reserva confirmada."
+      >
         <form className="stack" onSubmit={createMatch} noValidate>
           <SubmitError error={formError} title="No se pudo abrir el partido" />
           {reservasConfirmadas.length === 0 ? (
@@ -311,17 +326,27 @@ export function MatchesPage() {
           ) : (
             <>
               <InputField
-                label="Reserva confirmada"
+                label="Turno y fecha de la reserva confirmada"
                 name="reservaId"
                 as="select"
                 options={reservasConfirmadas.map((reserva) => ({
                   value: reserva.id,
-                  label: `#${reserva.id} · ${reserva.Usuario?.nombre || reserva.usuario?.nombre || `Usuario #${reserva.usuarioId}`}`,
+                  label: reservaLabel(reserva),
                 }))}
                 value={createForm.reservaId}
                 onChange={(event) => setCreateForm((current) => ({ ...current, reservaId: event.target.value }))}
                 required
               />
+              {reservaElegida && (
+                <Alert variant="success" title="Turno asignado">
+                  {reservaLabel(reservaElegida)}. El partido se juega en ese horario y cancha.
+                </Alert>
+              )}
+              <Alert variant="info" title="Jugadores que faltan">
+                El partido arranca con 0 de 4 jugadores: faltan 4 para completarlo. Podés inscribir
+                jugadores de {createForm.categoria ? labelFor(CATEGORIES, createForm.categoria) : 'la categoría elegida'}
+                o con hasta una categoría de diferencia.
+              </Alert>
               <InputField
                 label="Categoría del partido"
                 name="categoria"

@@ -1,5 +1,6 @@
 import { AppError } from './AppError.js';
 import { CUPO_MAXIMO, ESTADOS_RESERVA } from '../models/Reserva.js';
+import { CATEGORIAS } from '../models/User.js';
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -30,6 +31,13 @@ const cuposValue = (value, field) => {
   return cupos;
 };
 
+const categoriaValue = (value) => {
+  if (typeof value !== 'string' || !CATEGORIAS.includes(value)) {
+    fail('El campo categoria no es valido');
+  }
+  return value;
+};
+
 const estadoValue = (value) => {
   if (typeof value !== 'string' || !ESTADOS_RESERVA.includes(value)) {
     fail('El campo estado no es valido');
@@ -57,6 +65,7 @@ const validateCreateReservaPayload = (payload) => {
   return {
     turnoId: positiveInteger(payload.turnoId, 'turnoId'),
     cuposOcupados: cuposValue(payload.cuposOcupados, 'cuposOcupados'),
+    categoria: categoriaValue(payload.categoria),
   };
 };
 

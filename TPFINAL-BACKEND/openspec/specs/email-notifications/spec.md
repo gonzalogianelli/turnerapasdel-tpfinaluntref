@@ -74,11 +74,11 @@ El sistema SHALL enviar un aviso cuando se crea una solicitud de reserva, inform
 - **THEN** no se envía ningún aviso de solicitud
 
 ### Requirement: Avisos de decisión sobre reservas
-El sistema SHALL enviar un aviso al confirmar, rechazar o cancelar una reserva, indicando el estado resultante y si el turno permanece reservado, vuelve a disponible o queda cancelado.
+El sistema SHALL enviar un aviso al confirmar, rechazar o cancelar una reserva, indicando el estado resultante y si el turno permanece reservado, vuelve a disponible o queda cancelado. El aviso de confirmación SHALL entregarse únicamente al destinatario administrativo; los avisos de rechazo y cancelación SHALL entregarse al jugador titular y al destinatario administrativo.
 
 #### Scenario: Reserva confirmada
 - **WHEN** un administrador confirma una reserva
-- **THEN** el jugador y los administradores reciben el aviso con el turno reservado
+- **THEN** solo los administradores reciben el aviso con el turno reservado y el jugador NO SHALL recibirlo
 
 #### Scenario: Reserva rechazada
 - **WHEN** un administrador rechaza una reserva

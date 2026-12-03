@@ -9,7 +9,7 @@ const router = Router();
  * /api/turnos:
  *   get:
  *     summary: Listado de turnos
- *     description: El jugador recibe unicamente turnos disponibles de canchas habilitadas.
+  *     description: El jugador recibe unicamente turnos disponibles de canchas habilitadas, con metadatos de cupos abiertos cuando corresponde.
  *     tags: [Turnos]
  *     security:
  *       - cookieAuth: []
@@ -96,7 +96,7 @@ router.get('/', authenticate, list);
  * /api/turnos/disponibles:
  *   get:
  *     summary: Turnos libres del día (acceso público)
- *     description: Genera de forma idempotente los bloques de 90 minutos entre 08:00 y 23:00 y devuelve solo los turnos disponibles de canchas habilitadas.
+  *     description: Genera de forma idempotente los bloques de 90 minutos entre 08:00 y 23:00 y devuelve solo los turnos disponibles de canchas habilitadas, incluyendo cupos abiertos publicados.
  *     tags: [Turnos]
  *     parameters:
  *       - in: query

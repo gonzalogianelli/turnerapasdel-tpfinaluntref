@@ -11,8 +11,8 @@ export const HORARIOS_TURNO = [
   '21:30',
 ];
 
-export const fechaLocalHoy = () => {
-  const hoy = new Date();
+export const fechaLocalHoy = (fecha = new Date()) => {
+  const hoy = fecha;
   const anio = hoy.getFullYear();
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
   const dia = String(hoy.getDate()).padStart(2, '0');
@@ -35,4 +35,15 @@ export const rangoEtiqueta = (hora) => {
   const [horas, minutos] = hora.split(':').map(Number);
   const fin = new Date(2000, 0, 1, horas, minutos + 90);
   return `${hora}–${String(fin.getHours()).padStart(2, '0')}:${String(fin.getMinutes()).padStart(2, '0')}`;
+};
+
+export const turnoYaPaso = (
+  fechaHoraInicio,
+  fecha = fechaLocalHoy(),
+  ahora = new Date(),
+) => {
+  if (!fechaHoraInicio || typeof fechaHoraInicio !== 'string') return false;
+  const diaDelTurno = fechaHoraInicio.slice(0, 10);
+  if (diaDelTurno !== fecha) return diaDelTurno < fecha;
+  return inicioDelBloque(fecha, horaDelTurno(fechaHoraInicio)) <= ahora;
 };

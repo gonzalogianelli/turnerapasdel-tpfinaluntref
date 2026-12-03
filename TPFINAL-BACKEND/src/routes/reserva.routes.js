@@ -105,7 +105,7 @@ router.get('/', authenticate, list);
  * /api/reservas:
  *   post:
  *     summary: Solicitud de reserva por un jugador
- *     description: Crea la solicitud en pendiente, pasa el turno a reservado y envia aviso de solicitud al jugador y a los administradores.
+  *     description: Crea la solicitud pendiente y su partido asociado; cierra el turno con cuatro jugadores o lo publica con cupos abiertos con menos, y envia aviso al jugador y a los administradores.
  *     tags: [Reservas]
  *     security:
  *       - cookieAuth: []
@@ -222,7 +222,7 @@ router.patch('/:id', authenticate, requireRole('administrador'), updateCupos);
  * /api/reservas/{id}/confirmar:
  *   patch:
  *     summary: Confirmacion de una reserva pendiente
- *     description: Confirma la reserva, mantiene el turno reservado y envia aviso de confirmacion.
+  *     description: Confirma la reserva; mantiene el turno reservado si los cupos estan completos o disponible con cupos publicados si faltan jugadores, y envia aviso de confirmacion.
  *     tags: [Reservas]
  *     security:
  *       - cookieAuth: []
@@ -279,7 +279,7 @@ router.patch('/:id/confirmar', authenticate, requireRole('administrador'), confi
  * /api/reservas/{id}/rechazar:
  *   patch:
  *     summary: Rechazo de una reserva pendiente
- *     description: Devuelve el turno a disponible y envia aviso de rechazo.
+  *     description: Cancela el partido asociado, devuelve el turno a disponible sin cupos publicados y envia aviso de rechazo.
  *     tags: [Reservas]
  *     security:
  *       - cookieAuth: []

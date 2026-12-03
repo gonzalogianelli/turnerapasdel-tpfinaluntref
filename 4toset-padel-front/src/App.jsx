@@ -6,12 +6,12 @@ import { GuestShell } from './components/GuestShell.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { LoadingState } from './components/Ui.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { NotificationProvider } from './context/NotificationContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { CourtsPage } from './pages/CourtsPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
-import { MatchesPage } from './pages/MatchesPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
@@ -45,69 +45,70 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <ScrollToTop />
-          <Routes>
-            <Route path="/" element={<ReservaAccess />}>
-              <Route index element={<ReservaPage />} />
-            </Route>
-            <Route path="/turnos" element={<Navigate to="/" replace />} />
-            <Route path="/reservas" element={<Navigate to="/" replace />} />
+          <NotificationProvider>
+            <ScrollToTop />
+            <Routes>
+              <Route path="/" element={<ReservaAccess />}>
+                <Route index element={<ReservaPage />} />
+              </Route>
+              <Route path="/turnos" element={<Navigate to="/" replace />} />
+              <Route path="/reservas" element={<Navigate to="/" replace />} />
 
-            <Route
-              path="/login"
-              element={
-                <GuestRoute>
-                  <LoginPage />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/registro"
-              element={
-                <GuestRoute>
-                  <RegisterPage />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/recuperar"
-              element={
-                <GuestRoute>
-                  <ForgotPasswordPage />
-                </GuestRoute>
-              }
-            />
-
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppShell />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/perfil" element={<ProfilePage />} />
               <Route
-                path="/usuarios"
+                path="/login"
                 element={
-                  <ProtectedRoute adminOnly>
-                    <UsersPage />
-                  </ProtectedRoute>
+                  <GuestRoute>
+                    <LoginPage />
+                  </GuestRoute>
                 }
               />
               <Route
-                path="/canchas"
+                path="/registro"
                 element={
-                  <ProtectedRoute adminOnly>
-                    <CourtsPage />
-                  </ProtectedRoute>
+                  <GuestRoute>
+                    <RegisterPage />
+                  </GuestRoute>
                 }
               />
-              <Route path="/partidos" element={<MatchesPage />} />
-            </Route>
+              <Route
+                path="/recuperar"
+                element={
+                  <GuestRoute>
+                    <ForgotPasswordPage />
+                  </GuestRoute>
+                }
+              />
 
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <AppShell />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/perfil" element={<ProfilePage />} />
+                <Route
+                  path="/usuarios"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <UsersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/canchas"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <CourtsPage />
+                    </ProtectedRoute>
+                  }
+                />
+              </Route>
+
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </NotificationProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

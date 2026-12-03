@@ -4,6 +4,9 @@ class AppError extends Error {
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.isOperational = true;
+    if (options.details && typeof options.details === 'object') {
+      this.details = options.details;
+    }
     Error.captureStackTrace?.(this, this.constructor);
   }
 }

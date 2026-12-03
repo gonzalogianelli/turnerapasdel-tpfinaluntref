@@ -201,7 +201,7 @@ test('la baja de turno no cambia su estado ni permite reservarlo', async () => {
     await request(app)
       .post('/api/reservas')
       .set('Cookie', jugadorCookie)
-      .send({ turnoId: turno.id, cuposOcupados: 1 })
+      .send({ turnoId: turno.id, cuposOcupados: 1, categoria: 'quinta' })
       .expect(404);
 
     await cleanDatabase();

@@ -4,6 +4,7 @@ import { api, queryString } from '../api/client.js';
 import { CATEGORIES, HANDS, POSITIONS, SEXES } from '../api/catalogs.js';
 import { useResource } from '../hooks/useResource.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNotifications } from '../context/NotificationContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatDate, formatDateTime } from '../utils/format.js';
 import { errorMessage } from '../utils/errors.js';
@@ -23,6 +24,7 @@ const emptyForm = {
 
 export function ProfilePage() {
   const { user, isAdmin, updateMe } = useAuth();
+  const { avisos: reservasConfirmadas, refresh: recargarConfirmadas } = useNotifications();
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -89,7 +91,7 @@ export function ProfilePage() {
       await updateMe(payload);
       setForm((current) => ({ ...current, password: '' }));
       toast.success('Tu perfil se actualizó correctamente.');
-      await recargarAvisos();
+      await Promise.all([recargarAvisos(), recargarConfirmadas()]);
     } catch (submitError) {
       setError(errorMessage(submitError, 'No se pudo actualizar el perfil.'));
     } finally {
@@ -226,7 +228,29 @@ export function ProfilePage() {
             </div>
           </Card>
 
-          <Card title="Avisos para vos" subtitle="Partidos incompletos de tu categoría o categorías vecinas.">
+          {!isAdmin && (
+            <Card title="Reservas confirmadas" subtitle="Turnos que ya tenés confirmados en el complejo.">
+              {reservasConfirmadas.length ? (
+                <div className="stack stack--tight">
+                  {reservasConfirmadas.map((reserva) => (
+                    <div key={reserva.id} className="account-card">
+                      <div className="account-card__meta">
+                        <strong>{reserva.Turno?.Cancha?.nombre || `Cancha #${reserva.turnoId}`}</strong>
+                        <span>{formatDateTime(reserva.Turno?.fechaHoraInicio)}</span>
+                      </div>
+                      <Badge tone="success">Confirmada</Badge>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-small text-muted">
+                  Todavía no tenés reservas confirmadas. Cuando el administrador confirme una solicitud, aparecerá acá.
+                </p>
+              )}
+            </Card>
+          )}
+
+          <Card title="Cupos para vos" subtitle="Partidos incompletos de tu categoría o categorías vecinas, visibles en la grilla.">
             {cargandoAvisos ? (
               <LoadingState label="Buscando partidos compatibles…" />
             ) : errorAvisos ? (
@@ -244,14 +268,14 @@ export function ProfilePage() {
                         {formatDateTime(partido.fechaHora)} · faltan {Math.max(0, 4 - (partido.lugaresOcupados ?? 0))} jugadores
                       </span>
                     </div>
-                    <Link to="/partidos" className="button button--outline button--sm">Ver partido</Link>
+                    <Link to="/" className="button button--outline button--sm">Ver en Reserva</Link>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="text-small text-muted">
                 {user?.categoria
-                  ? 'No hay avisos compatibles en este momento. Cuando se publique un partido cercano a tu categoría, aparecerá acá.'
+                  ? 'No hay cupos compatibles en este momento. Cuando se publique un partido cercano a tu categoría, aparecerá en la grilla.'
                   : 'Completá tu categoría en los datos personales para recibir avisos de partidos.'}
               </p>
             )}

@@ -32,12 +32,19 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid rgba(143, 208, 255, 0.22);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: rgba(6, 31, 61, 0.55);
   color: var(--ink-900);
   font-size: 0.9rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.input:hover:not(:focus),
+.select:hover:not(:focus),
+.textarea:hover:not(:focus) {
+  border-color: rgba(47, 191, 113, 0.4);
+  background: rgba(10, 49, 89, 0.55);
 }
 
 .textarea {
@@ -54,8 +61,8 @@
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--blue-600);
-  box-shadow: 0 0 0 3px rgba(79, 179, 255, 0.14);
+  border-color: rgba(47, 191, 113, 0.55);
+  box-shadow: 0 0 0 3px rgba(47, 191, 113, 0.14);
 }
 
 .input[aria-invalid='true'],
@@ -92,8 +99,8 @@
 
 .password-field__toggle:hover,
 .password-field__toggle:focus-visible {
-  color: var(--blue-700);
-  background: var(--brand-soft);
+  color: var(--ink-900);
+  background: rgba(47, 191, 113, 0.1);
 }
 
 .input--search {
@@ -121,7 +128,7 @@
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-  background: linear-gradient(90deg, var(--court-400) 0 36px, transparent 36px) top left / 100% 2px no-repeat;
+  background: linear-gradient(90deg, var(--blue-700) 0 18px, var(--green-600) 18px 36px, transparent 36px) top left / 100% 2px no-repeat;
 }
 
 .form-actions--between {
@@ -141,15 +148,21 @@
   padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  background: rgba(21, 52, 79, 0.45);
   font-size: 0.84rem;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.checkbox-field:hover {
+  border-color: rgba(47, 191, 113, 0.4);
+  background: rgba(47, 191, 113, 0.08);
 }
 
 .checkbox-field input {
   width: 17px;
   height: 17px;
   margin-top: 2px;
-  accent-color: var(--blue-700);
+  accent-color: var(--green-600);
 }
 
 .checkbox-field > span > span {
@@ -164,7 +177,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: linear-gradient(90deg, var(--court-400) 0 42px, transparent 42px) top left / 100% 2px no-repeat, var(--surface);
+  background: linear-gradient(90deg, rgba(18, 74, 126, 0.95) 0 21px, var(--logo-lime) 21px 42px, transparent 42px) top left / 100% 2px no-repeat, linear-gradient(165deg, rgba(11, 33, 56, 0.96), rgba(16, 42, 67, 0.94));
 }
 
 .filter-bar .field {

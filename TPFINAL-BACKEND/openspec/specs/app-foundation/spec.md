@@ -33,7 +33,7 @@ La aplicación SHALL construirse con Node.js en modo ESM, usando `import`/`expor
 - **THEN** la app se construye y configura correctamente sin abrir un puerto
 
 ### Requirement: Middlewares de seguridad y observabilidad
-La aplicación SHALL aplicar `helmet`, CORS con credenciales habilitadas y origen configurable, `cookie-parser` y parseo de JSON/URL-encoded. La aplicación NO SHALL aplicar límites de tasa ni rechazar peticiones por frecuencia. La aplicación SHALL registrar cada request y response mediante logging estructurado con Pino, redactando las cabeceras `cookie`, `set-cookie` y `authorization` para que nunca se registre un JWT crudo.
+La aplicación SHALL aplicar `helmet`, CORS con credenciales habilitadas y origen configurable, `cookie-parser` y parseo de JSON/URL-encoded. La aplicación NO SHALL aplicar un limitador global ni rechazar peticiones por frecuencia; el único límite admitido es el de intentos fallidos de login definido en `user-auth`. La aplicación SHALL registrar cada request y response mediante logging estructurado con Pino, redactando las cabeceras `cookie`, `set-cookie` y `authorization` para que nunca se registre un JWT crudo.
 
 #### Scenario: Request registrado
 - **WHEN** llega una solicitud HTTP a cualquier ruta

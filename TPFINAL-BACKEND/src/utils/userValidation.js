@@ -153,6 +153,8 @@ export {
   MANOS,
   SEXOS,
   ROLES,
+  emailValue,
+  passwordValue,
   validateCreateUserPayload,
   validateUpdateUserPayload,
   parseUserListQuery,

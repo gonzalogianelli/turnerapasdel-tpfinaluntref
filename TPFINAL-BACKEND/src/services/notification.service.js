@@ -1,6 +1,6 @@
 import { config } from '../config/env.js';
 import { logger } from '../config/logger.js';
-import { Cancha, Turno, User } from '../models/index.js';
+import { Cancha, Turno, User, CUPO_MAXIMO } from '../models/index.js';
 import { isReservedExampleRecipient, sendEmail } from './mail.service.js';
 import { renderEmail } from '../templates/email/index.js';
 
@@ -118,6 +118,7 @@ const loadReservaContext = async (reserva, deps = {}) => {
   return {
     cancha: cancha?.nombre,
     fechaHora: turno?.fechaHoraInicio,
+    categoria: reserva.categoria,
     cuposOcupados: reserva.cuposOcupados,
     lugaresFaltantes: reserva.lugaresFaltantes,
   };
@@ -180,19 +181,26 @@ const notifyReservaDecidida = (reserva, estado, templateKey, deps, contexto = {}
       context: {
         ...context,
         nombre: jugador?.nombre,
-        estadoTurno: ESTADO_TURNO_POR_DECISION[estado],
+        estadoTurno:
+          estado === 'confirmada' && reserva.cuposOcupados < CUPO_MAXIMO
+            ? 'disponible'
+            : ESTADO_TURNO_POR_DECISION[estado],
         ...contexto,
       },
       deps,
     });
   })();
 
-const notifyReservaConfirmada = safeNotify('reserva.confirmada', (reserva, deps = {}) =>
-  notifyReservaDecidida(reserva, 'confirmada', 'RESERVA_CONFIRMADA', deps),
+const notifyReservaConfirmada = safeNotify(
+  'reserva.confirmada',
+  (reserva, deps = {}, contexto = {}) =>
+    notifyReservaDecidida(reserva, 'confirmada', 'RESERVA_CONFIRMADA', deps, contexto),
 );
 
-const notifyReservaRechazada = safeNotify('reserva.rechazada', (reserva, deps = {}) =>
-  notifyReservaDecidida(reserva, 'rechazada', 'RESERVA_RECHAZADA', deps),
+const notifyReservaRechazada = safeNotify(
+  'reserva.rechazada',
+  (reserva, deps = {}, contexto = {}) =>
+    notifyReservaDecidida(reserva, 'rechazada', 'RESERVA_RECHAZADA', deps, contexto),
 );
 
 const notifyReservaCancelada = safeNotify(

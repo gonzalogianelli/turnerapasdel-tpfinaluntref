@@ -13,13 +13,29 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 90% -10%, rgba(79, 179, 255, 0.16), transparent 32rem),
+    radial-gradient(circle at 90% -10%, rgba(47, 191, 113, 0.12), transparent 30rem),
+    radial-gradient(circle at 0% 12%, rgba(18, 74, 126, 0.28), transparent 28rem),
+    radial-gradient(circle at 50% 100%, rgba(7, 48, 31, 0.22), transparent 34rem),
     var(--app-bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.boot-logo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, var(--blue-950), var(--blue-800) 60%, var(--green-800));
+}
+
+.boot-logo img {
+  width: min(220px, 52vw);
+  filter: drop-shadow(0 10px 32px rgba(47, 191, 113, 0.45));
 }
 
 h1,
@@ -79,13 +95,13 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(79, 179, 255, 0.35);
+  outline: 3px solid rgba(27, 82, 134, 0.5);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--court-300);
-  color: var(--blue-950);
+  background: rgba(47, 191, 113, 0.35);
+  color: var(--ink-900);
 }
 
 .sr-only {

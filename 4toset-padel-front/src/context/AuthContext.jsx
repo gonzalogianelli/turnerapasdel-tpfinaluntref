@@ -1,9 +1,30 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, onUnauthorized } from '../api/client.js';
+import { API_BASE_URL, api, onUnauthorized } from '../api/client.js';
 import { SESSION_EXPIRED_MESSAGE } from '../utils/errors.js';
 
 const AuthContext = createContext(null);
+
+const enviarLogoutBeacon = () => {
+  const url = `${API_BASE_URL}/api/auth/logout`;
+  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    navigator.sendBeacon(url);
+    return;
+  }
+  void fetch(url, { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
+};
+
+const esRecarga = () =>
+  typeof performance !== 'undefined' &&
+  performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate();
@@ -39,6 +60,51 @@ export function AuthProvider({ children }) {
       }),
     [navigate],
   );
+
+  const sesionCerradaPorNavegacion = useRef(false);
+
+  useEffect(() => {
+    if (user?.rol !== 'jugador') return undefined;
+
+    sesionCerradaPorNavegacion.current = false;
+
+    const finalizarSesion = (async) => {
+      if (sesionCerradaPorNavegacion.current) return;
+      sesionCerradaPorNavegacion.current = true;
+
+      if (async) {
+        void api.post('/api/auth/logout').catch(() => {});
+      } else {
+        enviarLogoutBeacon();
+      }
+
+      setUser(null);
+      setStatus('anonymous');
+      setMessage('');
+    };
+
+    const handleBeforeUnload = () => {
+      if (!esRecarga()) finalizarSesion(false);
+    };
+
+    const handlePageHide = (event) => {
+      if (!event.persisted && !esRecarga()) finalizarSesion(false);
+    };
+
+    const handlePopState = (event) => {
+      if (event.state == null) finalizarSesion(true);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [user?.rol]);
 
   const login = useCallback(async (credentials) => {
     const payload = await api.post('/api/auth/login', credentials);

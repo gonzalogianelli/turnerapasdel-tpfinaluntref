@@ -66,6 +66,25 @@ El sistema SHALL validar `email` y `password` en `POST /api/auth/login` y, si so
 - **WHEN** el `email` no corresponde a ningún usuario
 - **THEN** el sistema responde `401` con el mismo mensaje genérico de credenciales inválidas
 
+### Requirement: Límite de intentos fallidos de login
+El sistema SHALL limitar únicamente `POST /api/auth/login` por cuenta e IP: la clave SHALL combinar la IP del cliente con el identificador enviado (`email`, `usuario`, `username` o `dni`) normalizado a minúsculas y sin espacios. Después de `LOGIN_RATE_LIMIT_MAX` respuestas `401` (3 por defecto) dentro de `LOGIN_RATE_LIMIT_WINDOW_MS` (900000 ms por defecto), ese par cuenta/IP SHALL recibir `429` con un mensaje en español, la cabecera `Retry-After` y sin emitir cookie, hasta que venza la ventana. Un login correcto SHALL limpiar el contador de esa cuenta/IP. El límite NO SHALL aplicarse a otras cuentas, a otras IP ni a otras rutas.
+
+#### Scenario: Bloqueo tras tres intentos fallidos
+- **WHEN** una cuenta envía tres credenciales inválidas desde una IP dentro de la ventana y luego intenta iniciar sesión
+- **THEN** las tres primeras respuestas son `401` y el siguiente intento es `429` aunque las credenciales sean correctas
+
+#### Scenario: Normalización del identificador
+- **WHEN** los intentos usan el mismo email con mayúsculas, minúsculas o espacios periféricos
+- **THEN** todos comparten el mismo contador para esa IP
+
+#### Scenario: Reinicio por login correcto
+- **WHEN** una cuenta con fallos previos inicia sesión correctamente desde esa IP
+- **THEN** el contador de esa cuenta/IP queda en cero y necesita tres nuevos fallos para volver a ser bloqueada
+
+#### Scenario: Expiración y aislamiento
+- **WHEN** transcurre la ventana configurada, intenta otra cuenta desde la misma IP o la misma cuenta desde otra IP
+- **THEN** el intento no es rechazado por el límite y las rutas distintas de login nunca devuelven `429` por este motivo
+
 ### Requirement: Cierre de sesión
 El sistema SHALL exponer `POST /api/auth/logout` para eliminar la cookie de sesión del cliente.
 

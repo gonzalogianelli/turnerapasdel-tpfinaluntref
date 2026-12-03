@@ -9,7 +9,7 @@
 ## 2. Stack Tecnológico Obligatorio
 - **Runtime:** Node.js con JavaScript puro y **módulos ESM** (`import` / `export`, `"type": "module"` en `package.json`). Prohibido `require` o `module.exports`.
 - **Base de datos:** MySQL (compatible con **MySQL Workbench**) usando `mysql2` y ORM **Sequelize**.
-- **Autenticación y Seguridad:** JWT firmado almacenado en **cookie `HTTPOnly`**, contraseñas hasheadas con `bcryptjs`, secretos en `.env` (nunca hardcodeados), `helmet` y `cors` configurado con credenciales (`credentials: true`). No se aplica ningún límite de tasa a las peticiones HTTP.
+- **Autenticación y Seguridad:** JWT firmado almacenado en **cookie `HTTPOnly`**, contraseñas hasheadas con `bcryptjs`, secretos en `.env` (nunca hardcodeados), `helmet` y `cors` configurado con credenciales (`credentials: true`). El único límite de tasa se aplica a `POST /api/auth/login`: 3 intentos fallidos por cuenta (identificador normalizado) e IP en 15 minutos devuelven `429` hasta que venza la ventana; un login correcto reinicia el contador de esa cuenta/IP. No bloquea a otras cuentas ni hay limitador global.
 - **Notificaciones:** `nodemailer` vía SMTP configurado en `.env` (no exigir conexión SMTP obligatoria al iniciar el servidor si las variables están pendientes).
 - **Observabilidad y Docs:** Logger estructurado (`pino` y `pino-http`), **Swagger** (`swagger-jsdoc` + `swagger-ui-express`), manejador `404` y manejador global de errores estándar de Express/Node.
 - **Requisitos académicos:** Uso explícito de `req.params` y `req.query` en endpoints reales, middlewares de autorización por rol y `README.md` completo.

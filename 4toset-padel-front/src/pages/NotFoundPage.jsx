@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo.jsx';
 import { Icon } from '../components/Icon.jsx';
 
 export function NotFoundPage() {
@@ -8,6 +9,12 @@ export function NotFoundPage() {
     <div className="auth-layout">
       <div className="auth-panel">
         <div className="auth-form">
+          <div className="auth-brand">
+            <span className="auth-brand__mark">
+              <BrandLogo className="brand-logo--auth" />
+            </span>
+            <span className="auth-brand__name">4to set padel</span>
+          </div>
           <div className="login-heading">
             <div className="login-heading__eyebrow">Error 404</div>
             <h1>Página no encontrada</h1>

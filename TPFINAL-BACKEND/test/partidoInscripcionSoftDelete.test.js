@@ -57,6 +57,7 @@ const createEscenario = async (
   estadoPartido = 'incompleto',
   estadoReserva = 'confirmada',
   estadoTurno = 'reservado',
+  cuposOcupados = estadoPartido === 'completo' ? 4 : 1,
 ) => {
   const cancha = await Cancha.create({ nombre: `Cancha partido baja ${Date.now()}` });
   const inicio = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -71,7 +72,7 @@ const createEscenario = async (
     turnoId: turno.id,
     usuarioId: jugador.id,
     estado: estadoReserva,
-    cuposOcupados: 1,
+    cuposOcupados,
   });
   const partido = await Partido.create({
     reservaId: reserva.id,

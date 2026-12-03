@@ -1,55 +1,70 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  --blue-950: #071a33;
-  --blue-900: #0b2a4a;
-  --blue-800: #123b63;
-  --blue-700: #1b5286;
-  --blue-600: #2f80ed;
+  --logo-lime: #2fbf71;
+  --logo-lime-strong: #147a4a;
+  --logo-lime-soft: rgba(47, 191, 113, 0.14);
+  --logo-deep: #071a33;
+  --logo-green: #147a4a;
+  --logo-mist: #0d2740;
+
+  --blue-950: #020b18;
+  --blue-900: #041226;
+  --blue-800: #061f3d;
+  --blue-700: #0a3159;
+  --blue-600: #124a7e;
+  --court-500: #2f80ed;
   --court-400: #4fb3ff;
   --court-300: #8fd0ff;
-  --ice-100: #e8f3ff;
+  --ice-100: rgba(143, 208, 255, 0.1);
 
-  --ink-900: #0b1d33;
-  --ink-800: #1d3554;
-  --ink-700: #355174;
-  --ink-600: #54708f;
-  --ink-500: #5b7899;
+  --green-950: #07301f;
+  --green-800: #115c3a;
+  --green-600: #147a4a;
+  --green-400: #2fbf71;
+  --green-100: rgba(47, 191, 113, 0.14);
 
-  --surface: #ffffff;
-  --surface-soft: #f4f8ff;
-  --surface-muted: #eaf2ff;
-  --border: #d7e5f5;
-  --border-strong: #bdd2ea;
+  --ink-900: #eaf4ff;
+  --ink-800: #d5e8f8;
+  --ink-700: #b8d2ea;
+  --ink-600: #8fb0cc;
+  --ink-500: #6d93b3;
+  --ink-400: #567896;
 
-  --danger-600: #b63b3b;
-  --danger-100: #fdeceb;
-  --warning-600: #a56a09;
-  --warning-100: #fff5dc;
-  --info-600: #5b47b8;
-  --info-100: #f0ecff;
-  --neutral-600: #5c6f88;
-  --neutral-100: #eaf0f8;
+  --surface: #0b2138;
+  --surface-soft: #102a43;
+  --surface-muted: #15344f;
+  --border: rgba(143, 208, 255, 0.14);
+  --border-strong: rgba(143, 208, 255, 0.26);
+
+  --danger-600: #7dd3e8;
+  --danger-100: rgba(125, 211, 232, 0.12);
+  --warning-600: #7be0a3;
+  --warning-100: rgba(47, 191, 113, 0.12);
+  --info-600: #8fd0ff;
+  --info-100: rgba(143, 208, 255, 0.12);
+  --neutral-600: #b8d2ea;
+  --neutral-100: rgba(143, 208, 255, 0.08);
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 26px;
 
-  --shadow-sm: 0 1px 2px rgba(11, 42, 74, 0.06);
-  --shadow-md: 0 10px 30px rgba(11, 42, 74, 0.1);
-  --shadow-lg: 0 22px 60px rgba(7, 26, 51, 0.2);
+  --shadow-sm: 0 1px 2px rgba(2, 11, 24, 0.35);
+  --shadow-md: 0 10px 30px rgba(2, 11, 24, 0.35);
+  --shadow-lg: 0 22px 60px rgba(2, 11, 24, 0.45);
 
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-display: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
 }
 
 :root {
-  --app-bg: var(--surface-soft);
+  --app-bg: linear-gradient(180deg, #04182d 0%, #071f35 55%, #08273a 100%);
   --text: var(--ink-900);
   --text-muted: var(--ink-600);
   --line: var(--border);
-  --brand: var(--blue-700);
-  --brand-soft: var(--ice-100);
-  --accent: var(--court-400);
+  --brand: var(--court-300);
+  --brand-soft: rgba(143, 208, 255, 0.1);
+  --accent: var(--logo-lime);
 }

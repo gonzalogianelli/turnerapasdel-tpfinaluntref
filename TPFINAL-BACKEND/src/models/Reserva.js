@@ -1,7 +1,7 @@
 import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../config/database.js';
 import { Turno } from './Turno.js';
-import { User } from './User.js';
+import { User, CATEGORIAS } from './User.js';
 
 const CUPO_MAXIMO = 4;
 const ESTADOS_RESERVA = ['pendiente', 'confirmada', 'rechazada', 'cancelada'];
@@ -30,6 +30,10 @@ Reserva.init(
       type: DataTypes.ENUM(...ESTADOS_RESERVA),
       allowNull: false,
       defaultValue: 'pendiente',
+    },
+    categoria: {
+      type: DataTypes.ENUM(...CATEGORIAS),
+      allowNull: true,
     },
     cupoMaximo: {
       type: DataTypes.INTEGER,

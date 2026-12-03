@@ -35,6 +35,10 @@ const errorHandler = (err, req, res, next) => {
 
   const body = { status: 'error', message };
 
+  if (error.details && typeof error.details === 'object' && !Array.isArray(error.details)) {
+    Object.assign(body, error.details);
+  }
+
   return res.status(statusCode).json(body);
 };
 

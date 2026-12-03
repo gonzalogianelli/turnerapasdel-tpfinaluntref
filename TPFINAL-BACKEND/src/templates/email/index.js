@@ -34,10 +34,20 @@ const templates = {
       ['Estado', 'Ya podes iniciar sesion y consultar turnos disponibles'],
     ]),
 
+  PASSWORD_RECOVERY_CODE: ({ nombre, codigo, minutos }) =>
+    buildEmail('Codigo para restablecer tu contrasena - 4to Set Padel', [
+      ['Hola', nombre || 'jugador'],
+      ['Codigo', codigo || 'sin codigo'],
+      ['Vigencia', `Vence en ${minutos ?? 10} minutos`],
+      ['Instruccion', 'Ingresá el codigo en la pantalla de recuperación para elegir una contrasena nueva'],
+      ['Nota', 'Si no solicitaste este codigo, ignorá este correo'],
+    ]),
+
   RESERVA_SOLICITADA: ({
     nombre,
     cancha,
     fechaHora,
+    categoria,
     cuposOcupados,
     lugaresFaltantes,
   }) =>
@@ -45,34 +55,59 @@ const templates = {
       ['Jugador', nombre || 'sin nombre'],
       ['Cancha', cancha || 'sin cancha'],
       ['Fecha y hora', formatFecha(fechaHora)],
+      ['Categoria', categoria || 'sin categoria'],
       ['Lugares ocupados', cuposOcupados ?? 0],
       ['Lugares faltantes', lugaresFaltantes ?? 0],
-      ['Estado', 'Solicitud pendiente de decision del administrador'],
+      [
+        'Estado',
+        lugaresFaltantes > 0
+          ? 'Solicitud pendiente con cupos abiertos publicados'
+          : 'Solicitud pendiente con el turno cerrado',
+      ],
     ]),
 
-  RESERVA_CONFIRMADA: ({ nombre, cancha, fechaHora, estadoTurno }) =>
+  RESERVA_CONFIRMADA: ({
+    nombre,
+    cancha,
+    fechaHora,
+    categoria,
+    cuposOcupados,
+    lugaresFaltantes,
+    estadoTurno,
+  }) =>
     buildEmail('Reserva confirmada - 4to Set Padel', [
       ['Jugador', nombre || 'sin nombre'],
       ['Cancha', cancha || 'sin cancha'],
       ['Fecha y hora', formatFecha(fechaHora)],
+      ['Categoria', categoria || 'sin categoria'],
+      ['Lugares ocupados', cuposOcupados ?? 0],
+      ['Lugares faltantes', lugaresFaltantes ?? 0],
       ['Estado de la reserva', 'confirmada'],
       ['Estado del turno', estadoTurno || 'reservado'],
+      [
+        'Nota',
+        lugaresFaltantes > 0
+          ? 'El turno sigue publicado con cupos abiertos'
+          : 'El turno quedo cerrado con cuatro jugadores',
+      ],
     ]),
 
-  RESERVA_RECHAZADA: ({ nombre, cancha, fechaHora, estadoTurno }) =>
+  RESERVA_RECHAZADA: ({ nombre, cancha, fechaHora, categoria, estadoTurno }) =>
     buildEmail('Reserva rechazada - 4to Set Padel', [
       ['Jugador', nombre || 'sin nombre'],
       ['Cancha', cancha || 'sin cancha'],
       ['Fecha y hora', formatFecha(fechaHora)],
+      ['Categoria', categoria || 'sin categoria'],
       ['Estado de la reserva', 'rechazada'],
       ['Estado del turno', estadoTurno || 'disponible'],
     ]),
 
-  RESERVA_CANCELADA: ({ nombre, cancha, fechaHora, estadoTurno, motivo }) => {
+  RESERVA_CANCELADA: ({ nombre, cancha, fechaHora, categoria, estadoTurno, motivo }) => {
     const rows = [
       ['Jugador', nombre || 'sin nombre'],
       ['Cancha', cancha || 'sin cancha'],
       ['Fecha y hora', formatFecha(fechaHora)],
+      ['Categoria', categoria || 'sin categoria'],
       ['Estado de la reserva', 'cancelada'],
       ['Estado del turno', estadoTurno || 'cancelado'],
     ];

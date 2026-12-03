@@ -6,6 +6,7 @@ import {
   Reserva,
   Turno,
   User,
+  CUPO_MAXIMO,
   CUPO_MAXIMO_PARTIDO,
   ESTADOS_PARTIDO_ACTIVOS,
 } from '../models/index.js';
@@ -53,10 +54,11 @@ const serializeInscriptos = (inscripciones = []) =>
       categoria: inscripcion.User.categoria,
     }));
 
-const serializePartido = (partido) => {
+const serializePartido = (partido, cuposReserva) => {
   const values = partido.toJSON ? partido.toJSON() : { ...partido };
   const inscripciones = values.inscripciones || [];
-  const lugaresOcupados = inscripciones.length;
+  const lugaresOcupados =
+    cuposReserva ?? values.cuposOcupados ?? values.Reserva?.cuposOcupados ?? inscripciones.length;
 
   const serialized = {
     id: values.id,
@@ -136,10 +138,10 @@ const listPartidos = async (query, user) => {
   const { page, limit, offset, categoria, estado, fecha } = parsePartidoListQuery(query);
   const where = {};
 
-  if (user?.rol === 'jugador') {
+  if (user?.rol === 'administrador') {
+    if (estado) where.estado = estado;
+  } else {
     where.estado = 'incompleto';
-  } else if (estado) {
-    where.estado = estado;
   }
   if (categoria) where.categoria = categoria;
   if (fecha) {
@@ -193,7 +195,7 @@ const crearPartido = async (payload) => {
       { transaction },
     );
 
-    return serializePartido(partido);
+    return serializePartido(partido, reserva.cuposOcupados);
   });
 };
 
@@ -224,6 +226,14 @@ const actualizarPartido = async (value, payload) => {
       if (incompatible) {
         throw new AppError('La nueva categoria deja inscriptos incompatibles', 409);
       }
+      const reserva = await Reserva.findByPk(partido.reservaId, {
+        transaction,
+        lock: Transaction.LOCK.UPDATE,
+      });
+      if (!reserva) {
+        throw new AppError('Reserva no encontrada', 404);
+      }
+      await reserva.update({ categoria: updates.categoria }, { transaction });
       await partido.update({ categoria: updates.categoria }, { transaction });
     }
 
@@ -265,8 +275,14 @@ const inscribirJugador = async (value, user, deps = {}) => {
       transaction,
       lock: Transaction.LOCK.UPDATE,
     });
-    if (!turno || turno.estado !== 'reservado') {
-      throw new AppError('El turno del partido no esta reservado', 409);
+    if (!turno || !['disponible', 'reservado'].includes(turno.estado)) {
+      throw new AppError('El turno del partido no admite inscripciones', 409);
+    }
+    if (turno.estado === 'disponible' && reserva.cuposOcupados >= CUPO_MAXIMO) {
+      throw new AppError('El turno no tiene cupos abiertos', 409);
+    }
+    if (reserva.usuarioId === user.id) {
+      throw new AppError('El titular de la reserva no puede inscribirse dos veces', 409);
     }
 
     validarCompatibilidadCategoria(user.categoria, partidoEncontrado.categoria);
@@ -280,8 +296,7 @@ const inscribirJugador = async (value, user, deps = {}) => {
       throw new AppError('El jugador ya esta inscripto en el partido', 409);
     }
 
-    const ocupados = await Inscripcion.count({ where: { partidoId }, transaction });
-    if (ocupados >= CUPO_MAXIMO_PARTIDO) {
+    if (reserva.cuposOcupados >= CUPO_MAXIMO) {
       throw new AppError('El partido ya completo sus lugares', 409);
     }
 
@@ -294,8 +309,13 @@ const inscribirJugador = async (value, user, deps = {}) => {
       throw error;
     }
 
-    if (ocupados + 1 === CUPO_MAXIMO_PARTIDO) {
+    const nuevosCupos = reserva.cuposOcupados + 1;
+    await reserva.update({ cuposOcupados: nuevosCupos }, { transaction });
+    if (nuevosCupos === CUPO_MAXIMO) {
       await partidoEncontrado.update({ estado: 'completo' }, { transaction });
+      if (turno.estado === 'disponible') {
+        await turno.update({ estado: 'reservado' }, { transaction });
+      }
     }
 
     return serializePartido(await findPartido(partidoId, transaction));
@@ -334,8 +354,15 @@ const darDeBaja = async (partidoValue, usuarioValue, user, deps = {}) => {
     }
 
     await inscripcion.destroy({ transaction });
-    const ocupados = await Inscripcion.count({ where: { partidoId }, transaction });
-    if (partidoEncontrado.estado === 'completo' && ocupados < CUPO_MAXIMO_PARTIDO) {
+
+    const reserva = await Reserva.findByPk(partidoEncontrado.reservaId, {
+      transaction,
+      lock: Transaction.LOCK.UPDATE,
+    });
+    if (reserva && reserva.cuposOcupados > 1) {
+      await reserva.update({ cuposOcupados: reserva.cuposOcupados - 1 }, { transaction });
+    }
+    if (partidoEncontrado.estado === 'completo') {
       await partidoEncontrado.update({ estado: 'incompleto' }, { transaction });
     }
 
@@ -388,7 +415,10 @@ const cancelarPorQuorum = async (value, deps = {}) => {
 
     await Inscripcion.destroy({ where: { partidoId }, transaction });
     await partidoEncontrado.update({ estado: 'cancelado' }, { transaction });
-    await reserva.update({ estado: 'cancelada' }, { transaction });
+    await reserva.update(
+      { estado: 'cancelada', cuposOcupados: 1 },
+      { transaction },
+    );
     await turno.update({ estado: 'cancelado' }, { transaction });
 
     return serializePartido(await findPartido(partidoId, transaction));

@@ -15,8 +15,7 @@ export function DashboardPage() {
         { to: '/perfil', label: 'Mi cuenta', description: 'Datos y contraseña', icon: 'user' },
       ]
     : [
-        { to: '/', label: 'Reservar', description: 'Elegí fecha y horario', icon: 'ticket' },
-        { to: '/partidos', label: 'Partidos', description: 'Buscá jugadores', icon: 'match' },
+        { to: '/', label: 'Reservar', description: 'Elegí fecha, horario y categoría', icon: 'ticket' },
         { to: '/perfil', label: 'Mi perfil', description: 'Datos y categoría', icon: 'user' },
       ];
 
@@ -45,8 +44,8 @@ export function DashboardPage() {
       <Card title="Cómo reservar" subtitle="La grilla muestra solo los horarios libres de 90 minutos por cancha.">
         <ol className="dashboard-steps">
           <li>Elegí la fecha en la parte superior de Reserva.</li>
-          <li>Tocá un bloque libre de la cancha que quieras.</li>
-          <li>Confirmá con tu cuenta; tu elección se conserva si tenés que iniciar sesión.</li>
+          <li>Tocá un bloque libre y elegí cuántos jugadores van y la categoría del partido.</li>
+          <li>Si faltan jugadores, otra persona puede sumarse desde la misma celda; tu elección se conserva si tenés que iniciar sesión.</li>
         </ol>
       </Card>
     </>

@@ -8,10 +8,16 @@ const STATUS_MESSAGES = {
   403: 'No tenés permisos para realizar esta acción.',
   404: 'No encontramos el recurso solicitado.',
   409: 'La operación entra en conflicto con el estado actual.',
+  429: 'Demasiados intentos fallidos. Esperá unos minutos e intentá nuevamente.',
   500: 'Ocurrió un error inesperado en el servidor.',
 };
 
-const AUTH_PATHS = new Set(['/api/auth/login', '/api/auth/register']);
+const AUTH_PATHS = new Set([
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/recuperar',
+  '/api/auth/restablecer',
+]);
 const unauthorizedListeners = new Set();
 
 export const onUnauthorized = (listener) => {

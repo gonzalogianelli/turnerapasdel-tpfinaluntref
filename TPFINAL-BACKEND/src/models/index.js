@@ -1,7 +1,7 @@
 import { DataTypes } from 'sequelize';
 import { sequelize } from '../config/database.js';
 import { logger } from '../config/logger.js';
-import { User } from './User.js';
+import { User, CATEGORIAS } from './User.js';
 import { Cancha } from './Cancha.js';
 import { Turno, DURACION_TURNO_MINUTOS, ESTADOS_TURNO, TURNOS_ACTIVOS } from './Turno.js';
 import { Reserva, CUPO_MAXIMO, ESTADOS_RESERVA, RESERVAS_ACTIVAS } from './Reserva.js';
@@ -45,6 +45,18 @@ const ensureDeletedAtColumn = async (model) => {
   return true;
 };
 
+const ensureReservaCategoriaColumn = async () => {
+  const queryInterface = sequelize.getQueryInterface();
+  const description = await queryInterface.describeTable('reservas');
+  if (description.categoria) return false;
+
+  await queryInterface.addColumn('reservas', 'categoria', {
+    type: DataTypes.ENUM(...CATEGORIAS),
+    allowNull: true,
+  });
+  return true;
+};
+
 const initModels = async () => {
   await sequelize.sync();
 
@@ -53,6 +65,9 @@ const initModels = async () => {
     if (await ensureDeletedAtColumn(model)) {
       columnasAgregadas.push(model.tableName);
     }
+  }
+  if (await ensureReservaCategoriaColumn()) {
+    columnasAgregadas.push('reservas.categoria');
   }
   logger.info({ columnasAgregadas }, 'Modelos sincronizados con MySQL');
 

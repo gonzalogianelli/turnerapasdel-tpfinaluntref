@@ -62,6 +62,8 @@ const config = Object.freeze({
     name: required('DB_NAME'),
     user: required('DB_USER'),
     password: optional('DB_PASSWORD'),
+    connectRetries: toNumber('DB_CONNECT_RETRIES', 5),
+    connectRetryDelayMs: toNumber('DB_CONNECT_RETRY_DELAY_MS', 2000),
   }),
   jwt: Object.freeze({
     secret: required('JWT_SECRET'),
@@ -73,6 +75,10 @@ const config = Object.freeze({
   }),
   cors: Object.freeze({
     origin: optional('CLIENT_URL', 'http://localhost:5173'),
+  }),
+  loginRateLimit: Object.freeze({
+    max: toNumber('LOGIN_RATE_LIMIT_MAX', 3),
+    windowMs: toNumber('LOGIN_RATE_LIMIT_WINDOW_MS', 900000),
   }),
   smtp: buildSmtpConfig(),
 });

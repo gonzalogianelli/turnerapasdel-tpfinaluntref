@@ -1,5 +1,13 @@
 import { Op, Transaction } from 'sequelize';
-import { Cancha, Turno, TURNOS_ACTIVOS, Reserva, RESERVAS_ACTIVAS } from '../models/index.js';
+import {
+  Cancha,
+  Turno,
+  TURNOS_ACTIVOS,
+  Reserva,
+  Partido,
+  RESERVAS_ACTIVAS,
+  CUPO_MAXIMO,
+} from '../models/index.js';
 import { HORARIOS_TURNO, DURACION_TURNO_MINUTOS } from '../models/Turno.js';
 import { sequelize } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
@@ -22,6 +30,42 @@ const MENSAJES_RESERVA_ACTIVA = {
 };
 
 const MILISEGUNDOS_POR_MINUTO = 60 * 1000;
+
+const includeCuposAbiertos = () => ({
+  model: Reserva,
+  required: false,
+  separate: true,
+  where: {
+    estado: { [Op.in]: RESERVAS_ACTIVAS },
+    cuposOcupados: { [Op.lt]: CUPO_MAXIMO },
+  },
+  include: [
+    {
+      model: Partido,
+      attributes: ['id', 'categoria', 'estado'],
+      required: false,
+      where: { estado: 'incompleto' },
+    },
+  ],
+});
+
+const serializeTurnoConCupos = (turno) => {
+  const values = turno.toJSON ? turno.toJSON() : { ...turno };
+  const reservas = values.reservas ?? values.Reservas ?? [];
+  const reserva = reservas[0];
+  const partido = reserva?.Partido;
+
+  if (!reserva || !partido) return values;
+
+  return {
+    ...values,
+    partidoId: partido.id,
+    categoria: reserva.categoria ?? partido.categoria,
+    cuposOcupados: reserva.cuposOcupados,
+    lugaresFaltantes: CUPO_MAXIMO - reserva.cuposOcupados,
+    esCompleta: reserva.cuposOcupados === CUPO_MAXIMO,
+  };
+};
 
 const inicioDelBloque = (fecha, hora) => {
   const [anio, mes, dia] = fecha.split('-').map(Number);
@@ -107,11 +151,13 @@ const ensureSinSolape = async (canchaId, inicio, fin, transaction, excludeId) =>
 
 const getTurnoById = async (value) => {
   const id = parseTurnoId(value);
-  const turno = await Turno.findByPk(id, { include: [{ model: Cancha }] });
+  const turno = await Turno.findByPk(id, {
+    include: [{ model: Cancha }, includeCuposAbiertos()],
+  });
   if (!turno) {
     throw new AppError('Turno no encontrado', 404);
   }
-  return turno;
+  return serializeTurnoConCupos(turno);
 };
 
 const listTurnos = async (query, user) => {
@@ -132,9 +178,10 @@ const listTurnos = async (query, user) => {
     where.fechaHoraInicio = { [Op.gte]: desde, [Op.lt]: hasta };
   }
 
-  const include = esConsultaPublica
-    ? [{ model: Cancha, where: { bloqueada: false }, attributes: ['id', 'nombre'] }]
-    : [{ model: Cancha, attributes: ['id', 'nombre'] }];
+  const includeCancha = esConsultaPublica
+    ? { model: Cancha, where: { bloqueada: false }, attributes: ['id', 'nombre'] }
+    : { model: Cancha, attributes: ['id', 'nombre'] };
+  const include = [includeCancha, includeCuposAbiertos()];
 
   const { rows, count } = await Turno.findAndCountAll({
     where,
@@ -144,7 +191,7 @@ const listTurnos = async (query, user) => {
     order: [['fechaHoraInicio', 'ASC'], ['id', 'ASC']],
   });
 
-  return { rows, count, page, limit };
+  return { rows: rows.map(serializeTurnoConCupos), count, page, limit };
 };
 
 const listTurnosDisponiblesPublicos = async (query) => {

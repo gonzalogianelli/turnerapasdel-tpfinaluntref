@@ -7,6 +7,25 @@ import { initModels } from './models/index.js';
 let server = null;
 let shuttingDown = false;
 
+const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const conectarConReintentos = async () => {
+  const intentos = Math.max(1, config.db.connectRetries);
+  for (let intento = 1; intento <= intentos; intento += 1) {
+    try {
+      return await connectDatabase();
+    } catch (error) {
+      if (intento === intentos) throw error;
+      logger.warn(
+        { err: error.message, intento, intentos },
+        'No se pudo conectar a MySQL; reintentando',
+      );
+      await esperar(config.db.connectRetryDelayMs);
+    }
+  }
+  return null;
+};
+
 const shutdown = async (signal, exitCode = 0) => {
   if (shuttingDown) return;
   shuttingDown = true;
@@ -22,16 +41,16 @@ const shutdown = async (signal, exitCode = 0) => {
     }
 
     await closeDatabase();
-    process.exit(exitCode);
+    process.exitCode = exitCode;
   } catch (error) {
     logger.error({ err: error }, 'Error durante el cierre del servidor');
-    process.exit(1);
+    process.exitCode = 1;
   }
 };
 
 const start = async () => {
   try {
-    await connectDatabase();
+    await conectarConReintentos();
     await initModels();
 
     server = app.listen(config.server.port, () => {
@@ -42,7 +61,7 @@ const start = async () => {
     await closeDatabase().catch((closeError) => {
       logger.error({ err: closeError }, 'Error al cerrar la conexion durante el fallo de arranque');
     });
-    process.exit(1);
+    process.exitCode = 1;
   }
 };
 

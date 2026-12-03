@@ -1,24 +1,34 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { errorMessage, LOGIN_ERROR_MESSAGE } from '../utils/errors.js';
 import { BrandLogo } from '../components/BrandLogo.jsx';
 import { InputField, PasswordField, SubmitError } from '../components/Fields.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { Alert } from '../components/Ui.jsx';
 
 export function LoginPage() {
   const { login, message: authMessage } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [debeRestablecer, setDebeRestablecer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [bloqueoHasta, setBloqueoHasta] = useState(0);
+  const [ahora, setAhora] = useState(() => Date.now());
 
   useEffect(() => {
     if (authMessage) setError(authMessage);
   }, [authMessage]);
+
+  useEffect(() => {
+    const temporizador = setInterval(() => setAhora(Date.now()), 1000);
+    return () => clearInterval(temporizador);
+  }, []);
+
+  const segundosRestantes = Math.max(0, Math.ceil((bloqueoHasta - ahora) / 1000));
 
   const update = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -27,6 +37,9 @@ export function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    setDebeRestablecer(false);
+
+    if (segundosRestantes > 0) return;
 
     if (!form.email.trim() || !form.password) {
       setError('Ingresá tu correo y contraseña para continuar.');
@@ -37,10 +50,18 @@ export function LoginPage() {
     try {
       const user = await login(form);
       toast.success(`¡Hola, ${user.nombre}!`);
-      const destino = location.state?.from?.pathname
-        || (typeof location.state?.from === 'string' ? location.state.from : '/');
-      navigate(destino, { replace: true });
+      navigate('/', { replace: true });
     } catch (submitError) {
+      if (
+        submitError?.payload?.debeRestablecer === true &&
+        [401, 429].includes(submitError?.status)
+      ) {
+        setDebeRestablecer(true);
+      }
+      if (submitError?.status === 429) {
+        const segundos = Number(submitError?.payload?.retryAfterSeconds) || 900;
+        setBloqueoHasta(Date.now() + segundos * 1000);
+      }
       setError(
         submitError?.status === 401
           ? LOGIN_ERROR_MESSAGE
@@ -96,10 +117,18 @@ export function LoginPage() {
               <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
             </div>
 
-            <button type="submit" className="button button--accent button--wide" disabled={submitting}>
-              {submitting ? 'Ingresando…' : 'Ingresar'}
+            <button type="submit" className="button button--accent button--wide" disabled={submitting || segundosRestantes > 0}>
+              {submitting ? 'Ingresando…' : segundosRestantes > 0 ? `Reintentá en ${segundosRestantes}s` : 'Ingresar'}
             </button>
           </form>
+
+          {debeRestablecer && (
+            <div style={{ marginTop: 16 }}>
+              <Alert variant="info" title="Recuperá tu contraseña">
+                Enviamos un código a tu correo. <Link to="/recuperar">Ir a restablecer contraseña</Link>.
+              </Alert>
+            </div>
+          )}
         </div>
       </div>
 

@@ -4,6 +4,7 @@ import {
   Turno,
   Reserva,
   Partido,
+  Inscripcion,
   RESERVAS_ACTIVAS,
   ESTADOS_PARTIDO_ACTIVOS,
 } from '../models/index.js';
@@ -32,9 +33,38 @@ const serializeReserva = (reserva) => ({
   esCompleta: esCompleta(reserva.cuposOcupados),
 });
 
+const findPartidoDeReserva = (reservaId, transaction) =>
+  Partido.findOne({
+    where: { reservaId },
+    transaction,
+    lock: Transaction.LOCK.UPDATE,
+  });
+
+const estadoTurnoPorCupos = (cuposOcupados) =>
+  esCompleta(cuposOcupados) ? 'reservado' : 'disponible';
+
+const sincronizarPartidoConCupos = async (partido, cuposOcupados, transaction) => {
+  if (!partido || ['cancelado', 'jugado'].includes(partido.estado)) return;
+  await partido.update(
+    { estado: esCompleta(cuposOcupados) ? 'completo' : 'incompleto' },
+    { transaction },
+  );
+};
+
+const cancelarPartidoDeReserva = async (reservaId, transaction) => {
+  const partido = await findPartidoDeReserva(reservaId, transaction);
+  if (!partido || ['cancelado', 'jugado'].includes(partido.estado)) return partido;
+
+  await Inscripcion.destroy({ where: { partidoId: partido.id }, transaction });
+  await partido.update({ estado: 'cancelado' }, { transaction });
+  return partido;
+};
+
 const getReservaById = async (value, user) => {
   const id = parseReservaId(value);
-  const reserva = await Reserva.findByPk(id, { include: [{ model: Turno }] });
+  const reserva = await Reserva.findByPk(id, {
+    include: [{ model: Turno }, { model: Partido, attributes: ['id', 'categoria', 'estado'] }],
+  });
 
   if (!reserva || (user?.rol === 'jugador' && reserva.usuarioId !== user.id)) {
     throw new AppError('Reserva no encontrada', 404);
@@ -58,7 +88,14 @@ const listReservas = async (query, user) => {
 
   const { rows, count } = await Reserva.findAndCountAll({
     where,
-    include: [{ model: Turno, attributes: ['id', 'fechaHoraInicio', 'fechaHoraFin', 'estado'] }],
+    include: [
+      {
+        model: Turno,
+        attributes: ['id', 'canchaId', 'fechaHoraInicio', 'fechaHoraFin', 'estado'],
+        include: [{ model: Cancha, attributes: ['id', 'nombre'] }],
+      },
+      { model: Partido, attributes: ['id', 'categoria', 'estado'] },
+    ],
     limit,
     offset,
     order: [['id', 'ASC']],
@@ -91,22 +128,36 @@ const crearReserva = async (payload, user, deps = {}) => {
     const reservaActiva = await Reserva.findOne({
       where: { turnoId: data.turnoId, estado: { [Op.in]: RESERVAS_ACTIVAS } },
       transaction,
+      lock: Transaction.LOCK.UPDATE,
     });
     if (reservaActiva) {
       throw new AppError('El turno ya tiene una solicitud activa', 409);
     }
 
+    const completa = esCompleta(data.cuposOcupados);
     const nuevaReserva = await Reserva.create(
       {
         turnoId: data.turnoId,
         usuarioId: user.id,
         estado: 'pendiente',
+        categoria: data.categoria,
         cuposOcupados: data.cuposOcupados,
       },
       { transaction },
     );
 
-    await turno.update({ estado: 'reservado' }, { transaction });
+    await Partido.create(
+      {
+        reservaId: nuevaReserva.id,
+        categoria: data.categoria,
+        estado: completa ? 'completo' : 'incompleto',
+      },
+      { transaction },
+    );
+
+    if (completa) {
+      await turno.update({ estado: 'reservado' }, { transaction });
+    }
 
     return serializeReserva(nuevaReserva);
   });
@@ -149,11 +200,20 @@ const confirmarReserva = async (value, deps = {}) => {
       throw new AppError('La reserva no esta pendiente', 409);
     }
 
+    const turno = await findTurnoForDecision(reservaEncontrada.turnoId, transaction);
+    const estadoEsperado = estadoTurnoPorCupos(reservaEncontrada.cuposOcupados);
+    if (turno.estado !== estadoEsperado) {
+      throw new AppError('El estado del turno no coincide con los cupos de la reserva', 409);
+    }
+
     await reservaEncontrada.update({ estado: 'confirmada' }, { transaction });
     return serializeReserva(reservaEncontrada);
   });
 
-  notifyReservaConfirmada(reserva, deps);
+  notifyReservaConfirmada(reserva, deps, {
+    estadoTurno: estadoTurnoPorCupos(reserva.cuposOcupados),
+    categoria: reserva.categoria,
+  });
   return reserva;
 };
 
@@ -165,17 +225,34 @@ const rechazarReserva = async (value, deps = {}) => {
     }
 
     const turno = await findTurnoForDecision(reservaEncontrada.turnoId, transaction);
-    if (turno.estado !== 'reservado') {
-      throw new AppError('El turno ya no esta reservado', 409);
+    if (!['reservado', 'disponible'].includes(turno.estado)) {
+      throw new AppError('El turno ya no admite el rechazo de la reserva', 409);
+    }
+
+    const otraReservaActiva = await Reserva.findOne({
+      where: {
+        turnoId: turno.id,
+        id: { [Op.ne]: reservaEncontrada.id },
+        estado: { [Op.in]: RESERVAS_ACTIVAS },
+      },
+      transaction,
+      lock: Transaction.LOCK.UPDATE,
+    });
+    if (otraReservaActiva) {
+      throw new AppError('El turno fue republicado para otra solicitud', 409);
     }
 
     await reservaEncontrada.update({ estado: 'rechazada' }, { transaction });
+    await cancelarPartidoDeReserva(reservaEncontrada.id, transaction);
     await turno.update({ estado: 'disponible' }, { transaction });
 
     return serializeReserva(reservaEncontrada);
   });
 
-  notifyReservaRechazada(reserva, deps);
+  notifyReservaRechazada(reserva, deps, {
+    estadoTurno: 'disponible',
+    categoria: reserva.categoria,
+  });
   return reserva;
 };
 
@@ -194,8 +271,8 @@ const cancelarReserva = async (value, user, deps = {}) => {
       }
 
       const turno = await findTurnoForDecision(reservaEncontrada.turnoId, transaction);
-      if (turno.estado !== 'reservado') {
-        throw new AppError('El turno ya no esta reservado', 409);
+      if (!['disponible', 'reservado'].includes(turno.estado)) {
+        throw new AppError('El turno ya no admite la liberacion de la reserva', 409);
       }
 
       const otraReservaActiva = await Reserva.findOne({
@@ -212,6 +289,7 @@ const cancelarReserva = async (value, user, deps = {}) => {
       }
 
       await reservaEncontrada.update({ estado: 'cancelada' }, { transaction });
+      await cancelarPartidoDeReserva(reservaEncontrada.id, transaction);
       await turno.update({ estado: 'disponible' }, { transaction });
 
       return serializeReserva(reservaEncontrada);
@@ -220,6 +298,7 @@ const cancelarReserva = async (value, user, deps = {}) => {
     notifyReservaCancelada(reservaLiberada, deps, {
       estadoTurno: 'disponible',
       motivo: 'liberada por el jugador',
+      categoria: reservaLiberada.categoria,
     });
     return reservaLiberada;
   }
@@ -231,13 +310,18 @@ const cancelarReserva = async (value, user, deps = {}) => {
     }
 
     const turno = await findTurnoForDecision(reservaEncontrada.turnoId, transaction);
+    if (!['disponible', 'reservado', 'cancelado'].includes(turno.estado)) {
+      throw new AppError('El turno ya no admite la cancelacion de la reserva', 409);
+    }
+
     await reservaEncontrada.update({ estado: 'cancelada' }, { transaction });
+    await cancelarPartidoDeReserva(reservaEncontrada.id, transaction);
     await turno.update({ estado: 'cancelado' }, { transaction });
 
     return serializeReserva(reservaEncontrada);
   });
 
-  notifyReservaCancelada(reserva, deps);
+  notifyReservaCancelada(reserva, deps, { categoria: reserva.categoria });
   return reserva;
 };
 
@@ -250,7 +334,16 @@ const actualizarCupos = async (value, payload) => {
       throw new AppError('No se pueden actualizar los cupos de una reserva resuelta', 409);
     }
 
+    const turno = await findTurnoForDecision(reserva.turnoId, transaction);
+    if (!['disponible', 'reservado'].includes(turno.estado)) {
+      throw new AppError('El turno ya no admite cambios de cupos', 409);
+    }
+
     await reserva.update(updates, { transaction });
+    const partido = await findPartidoDeReserva(reserva.id, transaction);
+    await sincronizarPartidoConCupos(partido, updates.cuposOcupados, transaction);
+    await turno.update({ estado: estadoTurnoPorCupos(updates.cuposOcupados) }, { transaction });
+
     return serializeReserva(reserva);
   });
 };

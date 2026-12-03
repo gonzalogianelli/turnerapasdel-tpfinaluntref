@@ -9,6 +9,7 @@ const STATUS_TITLES = {
   403: 'Acceso restringido',
   404: 'No encontrado',
   409: 'Conflicto',
+  429: 'Acceso temporalmente bloqueado',
   500: 'Error del servidor',
 };
 

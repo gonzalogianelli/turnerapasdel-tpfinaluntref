@@ -15,6 +15,7 @@ import {
 import {
   notifyUserRegistered,
   notifyPartidoBaja,
+  notifyReservaConfirmada,
 } from '../src/services/notification.service.js';
 import { cancelarPorQuorum } from '../src/services/partido.service.js';
 
@@ -106,6 +107,33 @@ test('dispatchEvent usa el destinatario admin inyectado junto al jugador', async
     'jugador-notify-demo@padel.test',
   ]);
   assert.ok(!recipients.includes('admin@' + 'example.com'));
+});
+
+test('la confirmacion de reserva avisa al jugador y al destinatario administrativo', async () => {
+  const jugador = await createUser('jugador-confirmacion-email-demo@padel.test');
+  const cancha = await Cancha.create({ nombre: 'Cancha confirmacion email Demo' });
+  const inicio = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000);
+  const turno = await Turno.create({
+    canchaId: cancha.id,
+    fechaHoraInicio: inicio,
+    fechaHoraFin: new Date(inicio.getTime() + 90 * 60 * 1000),
+    estado: 'reservado',
+  });
+  const { recipients, sendMail } = recipientCollector();
+
+  await notifyReservaConfirmada(
+    { turnoId: turno.id, usuarioId: jugador.id, estado: 'confirmada', cuposOcupados: 1 },
+    {
+      findUser: async () => jugador,
+      findAdmin: async () => [{ email: 'admin-confirmacion-demo@padel.test', nombre: 'Admin' }],
+      sendMail,
+    },
+  );
+
+  assert.deepEqual(recipients.sort(), [
+    'admin-confirmacion-demo@padel.test',
+    'jugador-confirmacion-email-demo@padel.test',
+  ]);
 });
 
 test('sin destinatario administrativo el aviso llega solo al jugador', async () => {

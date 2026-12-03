@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNotifications } from '../context/NotificationContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { errorMessage } from '../utils/errors.js';
 import { Avatar, Badge } from './Ui.jsx';
@@ -13,13 +14,11 @@ const ROUTE_TITLES = {
   '/perfil': 'Mi perfil',
   '/usuarios': 'Usuarios',
   '/canchas': 'Canchas',
-  '/partidos': 'Partidos',
 };
 
 const baseNav = [
   { to: '/', label: 'Reserva', icon: 'ticket', end: true },
   { to: '/dashboard', label: 'Resumen', icon: 'dashboard' },
-  { to: '/partidos', label: 'Partidos', icon: 'match' },
 ];
 
 const adminNav = [
@@ -29,6 +28,7 @@ const adminNav = [
 
 export function AppShell() {
   const { user, isAdmin, logout } = useAuth();
+  const { count: avisosPendientes } = useNotifications();
   const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,13 +64,13 @@ export function AppShell() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link to="/dashboard" className="sidebar__brand" aria-label="Ir al resumen">
+        <div className="sidebar__brand">
           <BrandLogo className="brand-logo--sidebar" />
           <span className="brand-copy">
             <strong>4to set padel</strong>
             <span>Club manager</span>
           </span>
-        </Link>
+        </div>
 
         <div className="sidebar__section-label">Menú</div>
         <nav className="sidebar__nav" aria-label="Navegación principal">
@@ -110,11 +110,14 @@ export function AppShell() {
           <div className="topbar__actions">
             <span className="topbar__date">{today}</span>
             <Badge tone={isAdmin ? 'success' : 'info'}>{isAdmin ? 'ADM' : 'JUG'}</Badge>
-            {isAdmin && (
-              <Link to="/" className="icon-button" title="Avisos de reservas" aria-label="Ver avisos de reservas">
-                <Icon name="bell" size={17} />
-              </Link>
-            )}
+            <Link to="/" className="icon-button" title="Ver avisos" aria-label="Ver avisos">
+              <Icon name="bell" size={17} />
+              {avisosPendientes > 0 && (
+                <span className="notification-badge" aria-label={`${avisosPendientes} aviso(s) pendiente(s)`}>
+                  {avisosPendientes}
+                </span>
+              )}
+            </Link>
             <Link to="/perfil" className="icon-button" title="Mi perfil" aria-label="Ir a mi perfil">
               <Icon name="user" size={17} />
             </Link>

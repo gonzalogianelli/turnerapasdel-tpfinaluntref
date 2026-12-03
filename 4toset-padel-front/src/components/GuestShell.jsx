@@ -9,15 +9,14 @@ export function GuestShell() {
   return (
     <div className="guest-shell">
       <header className="guest-topbar">
-        <Link to="/" className="guest-topbar__brand" aria-label="Ir a reservar">
+        <div className="guest-topbar__brand">
           <BrandLogo className="brand-logo--sidebar" />
           <span>
             <strong>4to set padel</strong>
             <span>Reservá tu cancha</span>
           </span>
-        </Link>
+        </div>
         <div className="guest-topbar__actions">
-          <Link to="/" className="button button--ghost button--sm">Reserva</Link>
           {status === 'authenticated' ? (
             <Link to="/perfil" className="button button--outline button--sm">Mi cuenta</Link>
           ) : (

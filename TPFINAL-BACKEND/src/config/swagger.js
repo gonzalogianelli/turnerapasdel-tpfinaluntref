@@ -57,7 +57,10 @@ const options = {
     },
     servers: [{ url: `http://localhost:${config.server.port}`, description: 'Servidor local' }],
     tags: [
-      { name: 'Auth', description: 'Registro, inicio de sesion y cierre de sesion' },
+      {
+        name: 'Auth',
+        description: 'Registro, inicio de sesion, recuperacion de contrasena y cierre de sesion',
+      },
       {
         name: 'Usuarios',
         description:
@@ -147,6 +150,35 @@ const options = {
           properties: {
             email: userFields.email,
             password: { type: 'string', example: 'secreto123' },
+          },
+        },
+        RecoveryRequest: {
+          type: 'object',
+          required: ['email'],
+          properties: {
+            email: userFields.email,
+          },
+        },
+        ResetPasswordRequest: {
+          type: 'object',
+          required: ['email', 'codigo', 'nuevaPassword'],
+          properties: {
+            email: userFields.email,
+            codigo: { type: 'string', minLength: 6, maxLength: 6, example: '123456' },
+            nuevaPassword: { type: 'string', minLength: 8, example: 'nuevaClave2026' },
+          },
+        },
+        RecoveryResponse: {
+          type: 'object',
+          properties: {
+            status: { type: 'string', example: 'success' },
+            data: {
+              type: 'object',
+              properties: {
+                mensaje: { type: 'string', example: 'Si la cuenta existe, te enviamos un codigo para restablecer la contraseña.' },
+                codigoEnviado: { type: 'boolean', example: true },
+              },
+            },
           },
         },
         UserCreateRequest: {
@@ -246,6 +278,15 @@ const options = {
               enum: ['disponible', 'reservado', 'cancelado', 'jugado', 'bloqueado'],
               example: 'disponible',
             },
+            partidoId: { type: 'integer', example: 1 },
+            categoria: {
+              type: 'string',
+              enum: ['octava', 'séptima', 'sexta', 'quinta', 'cuarta', 'tercera', 'segunda', 'primera'],
+              example: 'quinta',
+            },
+            cuposOcupados: { type: 'integer', minimum: 1, maximum: 4, example: 2 },
+            lugaresFaltantes: { type: 'integer', minimum: 0, maximum: 3, example: 2 },
+            esCompleta: { type: 'boolean', example: false },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' },
           },
@@ -381,6 +422,11 @@ const options = {
               enum: ['pendiente', 'confirmada', 'rechazada', 'cancelada'],
               example: 'pendiente',
             },
+            categoria: {
+              type: 'string',
+              enum: ['octava', 'séptima', 'sexta', 'quinta', 'cuarta', 'tercera', 'segunda', 'primera'],
+              example: 'quinta',
+            },
             cupoMaximo: { type: 'integer', example: 4 },
             cuposOcupados: { type: 'integer', example: 2 },
             lugaresOcupados: { type: 'integer', example: 2 },
@@ -392,10 +438,15 @@ const options = {
         },
         ReservaCreateRequest: {
           type: 'object',
-          required: ['turnoId', 'cuposOcupados'],
+          required: ['turnoId', 'cuposOcupados', 'categoria'],
           properties: {
             turnoId: { type: 'integer', minimum: 1, example: 1 },
             cuposOcupados: { type: 'integer', minimum: 1, maximum: 4, example: 2 },
+            categoria: {
+              type: 'string',
+              enum: ['octava', 'séptima', 'sexta', 'quinta', 'cuarta', 'tercera', 'segunda', 'primera'],
+              example: 'quinta',
+            },
           },
         },
         ReservaCuposRequest: {

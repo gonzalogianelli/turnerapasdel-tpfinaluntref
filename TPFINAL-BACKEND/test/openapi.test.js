@@ -60,6 +60,51 @@ test('el contrato OpenAPI no sugiere correos de dominios de ejemplo', async () =
   );
 });
 
+test('el contrato OpenAPI documenta categoria y cupos en la solicitud de reserva', async () => {
+  const response = await request(app).get('/api-docs.json').expect(200);
+  const schemas = response.body.components.schemas;
+  const create = schemas.ReservaCreateRequest;
+
+  assert.ok(create.required.includes('categoria'));
+  assert.equal(create.properties.categoria.enum.length, 8);
+  assert.equal(create.properties.cuposOcupados.minimum, 1);
+  assert.equal(create.properties.cuposOcupados.maximum, 4);
+  assert.ok(schemas.Reserva.properties.categoria);
+  assert.ok(schemas.Reserva.properties.lugaresFaltantes);
+  assert.match(
+    response.body.paths['/api/reservas'].post.description,
+    /cupos abiertos/,
+  );
+});
+
+test('el contrato OpenAPI documenta los cupos publicos del listado de turnos', async () => {
+  const response = await request(app).get('/api-docs.json').expect(200);
+  const spec = response.body;
+  const turno = spec.components.schemas.Turno.properties;
+
+  for (const campo of [
+    'partidoId',
+    'categoria',
+    'cuposOcupados',
+    'lugaresFaltantes',
+    'esCompleta',
+  ]) {
+    assert.ok(turno[campo], `falta ${campo} en el esquema de Turno`);
+  }
+  assert.match(spec.paths['/api/turnos/disponibles'].get.description, /cupos abiertos/);
+  assert.match(spec.paths['/api/turnos'].get.description, /cupos abiertos/);
+});
+
+test('el contrato OpenAPI documenta inscripcion con turno disponible y cupos abiertos', async () => {
+  const response = await request(app).get('/api-docs.json').expect(200);
+  const spec = response.body;
+  const inscripcion = spec.paths['/api/partidos/{id}/inscripciones'].post;
+  const cancelar = spec.paths['/api/partidos/{id}/cancelar'].patch;
+
+  assert.match(inscripcion.description, /turno disponible con cupos abiertos o reservado/);
+  assert.match(cancelar.description, /turno disponible con cupos abiertos o reservado/);
+});
+
 test('el contrato OpenAPI documenta cancelacion por administrador y liberacion por jugador', async () => {
   const response = await request(app).get('/api-docs.json').expect(200);
   const cancelar = response.body.paths['/api/reservas/{id}/cancelar'].patch;
